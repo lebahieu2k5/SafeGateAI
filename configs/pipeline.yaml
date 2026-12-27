@@ -1,0 +1,20 @@
+version: 1
+seed: 42
+validation:
+  min_train_images: 300
+  min_labels_per_class: 100
+  min_gold_images: 100
+  max_corrupt_ratio: 0.05
+  min_map50_for_integration: 0.70
+  min_box_area: 0.0001
+  phash_distance: 6
+split:
+  train_ratio: 0.85
+  group_separator: "__"
+training:
+  model: yolo11n.pt
+  imgsz: 320
+  epochs: 2
+  batch: 1
+  workers: 0
+  device: cpu

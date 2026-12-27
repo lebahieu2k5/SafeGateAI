@@ -1,0 +1,50 @@
+version: 1
+source:
+  # IDs and spellings are taken from the official SH17 sh17.yaml.
+  names:
+    0: person
+    1: ear
+    2: ear-mufs
+    3: face
+    4: face-guard
+    5: face-mask
+    6: foot
+    7: tool
+    8: glasses
+    9: gloves
+    10: helmet
+    11: hands
+    12: head
+    13: medical-suit
+    14: shoes
+    15: safety-suit
+    16: safety-vest
+
+target:
+  names:
+    0: person
+    1: head
+    2: hardhat
+    3: safety-vest
+    4: gloves
+    5: hands
+  enabled:
+    - person
+    - head
+    - hardhat
+    - safety-vest
+    - gloves
+  optional:
+    hands: false
+  unmapped:
+    - shoes
+    - foot
+    - ear
+    - ear-mufs
+    - face
+    - face-guard
+    - face-mask
+    - glasses
+    - tool
+    - medical-suit
+    - safety-suit

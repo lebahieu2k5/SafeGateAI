@@ -1,0 +1,8 @@
+# Core logic has no third-party runtime dependency.
+# Pipeline configuration parsing:
+PyYAML>=6.0
+filelock>=3.12
+# Install the optional vision stack only when a trained model is available:
+# opencv-python>=4.8
+# ultralytics>=8.2
+# PyYAML>=6.0

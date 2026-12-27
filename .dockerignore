@@ -1,0 +1,14 @@
+.git/
+.agents/
+.aws/
+.codex/
+.venv/
+.env
+.env.*
+**/.env
+**/.env.*
+data/
+models/
+dist/
+runs/
+**/__pycache__/

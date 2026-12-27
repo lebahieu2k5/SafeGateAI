@@ -1,0 +1,17 @@
+{
+  "positive_confidence": 0.35,
+  "negative_confidence": 0.5,
+  "limb_confidence": 0.35,
+  "monitored": [
+    "hardhat",
+    "safety-vest",
+    "gloves",
+    "boots"
+  ],
+  "roi": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+  ]
+}

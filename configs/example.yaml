@@ -1,0 +1,60 @@
+version: 1
+project: safegate-ai
+
+cameras:
+  - id: gate-a-cam-01
+    name: Cong chinh
+    source: video/data/demo.mp4  # thay bằng URL camera điện thoại nếu cần
+    enabled: false
+    reconnect:
+      initial_seconds: 1
+      max_seconds: 60
+
+zones:
+  - id: zone-a
+    camera_id: gate-a-cam-01
+    roi: [[0, 0], [1920, 0], [1920, 1080], [0, 1080]]
+    line:
+      p1: [400, 700]
+      p2: [1500, 700]
+      allowed_direction: entering
+      dead_band_pixels: 12
+    rules:
+      required_ppe: [hardhat, safety-vest, gloves]
+      schedule:
+        timezone: Asia/Ho_Chi_Minh
+        shifts:
+          - name: ca-ngay
+            days: [mon, tue, wed, thu, fri, sat]
+            start: "06:00"
+            end: "18:00"
+      exceptions: []
+      severity:
+        one_missing: warning
+        two_or_more_missing: critical
+
+inference:
+  strategy: relational  # relational hoặc direct_missing
+  model: models/ppe_nano.pt
+  confidence: 0.35
+  iou: 0.50
+  input_size: 416
+  max_fps: 8
+  device: cpu
+
+temporal_voting:
+  window_frames: 15
+  vote_ratio: 0.60
+  min_observations: 5
+  alert_once_per_crossing: true
+  cooldown_seconds: 30
+
+privacy:
+  face_blur_before_storage: true
+  retention_days: 30
+
+alerts:
+  local_overlay: true
+  sound: true
+  actuator: simulator
+  remote_channels: []

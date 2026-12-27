@@ -1,0 +1,1 @@
+"""SafeGate command entry points."""

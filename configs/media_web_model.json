@@ -1,0 +1,7 @@
+{
+  "scope": "local-yolo26n-four-class",
+  "source": "YOLO26n PPE bốn lớp, bản ONNX do người dùng cung cấp và đã chấm trên 619 ảnh",
+  "file": "data/kaggle_results/ppe_train_yolo26n/best.onnx",
+  "bytes": 9855207,
+  "sha256": "cefc813b851ee5a8920051258b6afabaafd28659b64bd193440691a5e3092189"
+}

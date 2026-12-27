@@ -1,0 +1,10 @@
+{
+  "warning": "SYNTHETIC - KHÔNG DÙNG CHO BÁO CÁO",
+  "events": [
+    [1, "ok", [], false],
+    [2, "warning", ["hardhat"], true],
+    [3, "warning", ["safety-vest"], true],
+    [4, "critical", ["hardhat", "safety-vest"], true],
+    [5, "uncertain", [], false]
+  ]
+}

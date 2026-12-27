@@ -1,0 +1,21 @@
+# Kaggle username only. Kernel credentials are managed by the official CLI.
+owner: ""
+slug: safegate-sh17
+dataset: mugheesahmad/sh17-dataset-for-ppe-detection
+accelerator: NvidiaTeslaT4
+internet: true
+session_seconds: 7200
+finalize_seconds: 900
+max_chain_runs: 4
+poll_seconds: 420
+epochs: 50
+patience: 12
+batch: 8
+workers: 2
+imgsz: 640
+enable_hands: false
+yolo26_trial:
+  images_per_split: 600
+  epochs: 20
+  imgsz: 512
+  focus_ppe: true

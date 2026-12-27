@@ -1,0 +1,6 @@
+{
+  "file": "dist/gloves_boots_20261216/cpu_acceptance_20261217/candidate.onnx",
+  "bytes": 9746761,
+  "sha256": "693d2d6fe978e0fa6d492230e7715b730befb568d369d7150c0706a0d193fdb1",
+  "scope": "optional-relational-boots-gloves-candidate-not-gold-approved"
+}
