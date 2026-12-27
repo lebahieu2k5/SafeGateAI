@@ -1,0 +1,9 @@
+warning,metric,mean,stdev,runs,command,utc
+SYNTHETIC - KHÔNG DÙNG CHO BÁO CÁO,tracker_ms,0.04116699999485718,0.001901612343059276,5,python docs/optimize/benchmark_synthetic.py after,2026-12-05T13:31:09.508624+00:00
+SYNTHETIC - KHÔNG DÙNG CHO BÁO CÁO,gate_and_vote_ms,0.06316649999462243,0.0035099250155531865,5,python docs/optimize/benchmark_synthetic.py after,2026-12-05T13:31:09.508624+00:00
+SYNTHETIC - KHÔNG DÙNG CHO BÁO CÁO,rule_only_ms,0.014776499995150516,0.0005375773339001192,5,python docs/optimize/benchmark_synthetic.py after,2026-12-05T13:31:09.508624+00:00
+SYNTHETIC - KHÔNG DÙNG CHO BÁO CÁO,evidence_jpeg_ms,3.021285000002081,0.9631113309027305,5,python docs/optimize/benchmark_synthetic.py after,2026-12-05T13:31:09.508624+00:00
+SYNTHETIC - KHÔNG DÙNG CHO BÁO CÁO,sqlite_event_alert_ms,2.481146000004628,0.09718752637974393,5,python docs/optimize/benchmark_synthetic.py after,2026-12-05T13:31:09.508624+00:00
+SYNTHETIC - KHÔNG DÙNG CHO BÁO CÁO,local_api_events_ms,9.852042999996229,2.1833544261553355,5,python docs/optimize/benchmark_synthetic.py after,2026-12-05T13:31:09.508624+00:00
+SYNTHETIC - KHÔNG DÙNG CHO BÁO CÁO,dashboard_rerun_ms,28.49841999995988,3.0563976846749696,5,python docs/optimize/benchmark_synthetic.py after,2026-12-05T13:31:09.508624+00:00
+SYNTHETIC - KHÔNG DÙNG CHO BÁO CÁO,pipeline_available_stages_ms,1904.2551399998956,133.95093957172816,5,python docs/optimize/benchmark_synthetic.py after,2026-12-05T13:31:09.508624+00:00

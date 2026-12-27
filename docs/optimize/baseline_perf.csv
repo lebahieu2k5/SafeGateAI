@@ -1,0 +1,9 @@
+metric,mean,stdev,runs,command,utc
+startup_ms,19506.56113999994,2802.080510246685,5,python docs/optimize/benchmark.py baseline,2026-12-05T13:29:42.693469+00:00
+read_ms_per_frame,1.189840000017739,0.2988720867309979,5,python docs/optimize/benchmark.py baseline,2026-12-05T13:29:42.693469+00:00
+detect_ms_per_frame,692.8405274999704,438.37518657345544,5,python docs/optimize/benchmark.py baseline,2026-12-05T13:29:42.693469+00:00
+fps_read_detect,1.7923781237370866,0.7283176544176343,5,python docs/optimize/benchmark.py baseline,2026-12-05T13:29:42.693469+00:00
+sampled_peak_rss_mib,399.471875,1.1310445525199952,5,python docs/optimize/benchmark.py baseline,2026-12-05T13:29:42.693469+00:00
+predictor_preprocess_ms_per_frame,8.036039999979039,3.881146336165641,5,python docs/optimize/benchmark.py baseline,2026-12-05T13:29:42.693469+00:00
+predictor_inference_ms_per_frame,675.6860425000468,430.14522692582716,5,python docs/optimize/benchmark.py baseline,2026-12-05T13:29:42.693469+00:00
+predictor_postprocess_ms_per_frame,6.760422500019558,4.077786718524574,5,python docs/optimize/benchmark.py baseline,2026-12-05T13:29:42.693469+00:00
