@@ -8,27 +8,40 @@ from safegate.core.geometry import Box
 from safegate.telegram_alerts import CameraTelegram
 
 
-def warning(track=1, value="missing"):
-    return SimpleNamespace(track_id=track, states={"gloves": value},
+def warning(track=1, value="missing", label="gloves"):
+    return SimpleNamespace(track_id=track, states={label: value},
                            person=SimpleNamespace(box=Box(0, 0, 1, 1)))
 
 
-def test_realtime_dedup_and_global_rate_limit(monkeypatch):
+@pytest.mark.parametrize("different_warning", [warning(2), warning(label="hardhat")])
+def test_telegram_global_rate_limit(monkeypatch, different_warning):
     clock = [100.]
     monkeypatch.setattr("safegate.telegram_alerts.monotonic", lambda: clock[0])
     channel = CameraTelegram("123:fake", "-123")
     channel.submit(b"frame", "stream", [warning()])
     for _ in range(20):
-        channel.submit(b"frame", "stream", [warning(), warning(2)])
+        channel.submit(b"frame", "stream", [warning(), different_warning])
     assert channel.queue.qsize() == 1
-    clock[0] += 31
+    clock[0] += 9
+    channel.submit(b"other frame", "stream", [different_warning])
+    assert channel.queue.qsize() == 1
+    clock[0] += 1
+    channel.submit(b"other frame", "stream", [different_warning])
+    assert channel.queue.qsize() == 2
+
+
+def test_telegram_repeats_same_violation_after_three_minutes(monkeypatch):
+    clock = [100.]
+    monkeypatch.setattr("safegate.telegram_alerts.monotonic", lambda: clock[0])
+    channel = CameraTelegram("123:fake", "-123")
+    channel.submit(b"frame", "stream", [warning()])
+    assert channel.queue.qsize() == 1
+    clock[0] += 179
     channel.submit(b"other frame", "stream", [warning()])
     assert channel.queue.qsize() == 1
-    channel.submit(b"other frame", "stream", [warning(2)])
-    assert channel.queue.qsize() == 2
-    clock[0] += 301
+    clock[0] += 1
     channel.submit(b"new", "stream", [warning()])
-    assert channel.queue.qsize() == 3
+    assert channel.queue.qsize() == 2
 
 
 def test_unknown_or_missing_track_never_sends():

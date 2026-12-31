@@ -1,14 +1,13 @@
-> Ví dụ dưới đây giả sử bạn có đủ mô hình, đã thêm âm thanh và dùng cổng 8766. Hãy thay đường dẫn dự án theo máy của bạn. Xem [cài đặt cơ bản](README.md).
+> Ví dụ dưới đây giả sử bạn có đủ mô hình, đã thêm âm thanh và dùng cổng 8766. Xem [cài đặt cơ bản](README.md).
 
 # Cách chạy SafeGate AI — Web 8766, Telegram và loa
 
-Các lệnh dưới đây dùng **PowerShell** trên máy có dự án tại `D:\hoc_sau` và môi trường `.venv` đã cài sẵn. Không cần kích hoạt venv vì lệnh chỉ rõ Python của dự án.
+Chạy các lệnh **PowerShell** dưới đây từ thư mục gốc của dự án với môi trường `.venv` đã cài sẵn.
 
 ## 1. Chạy nhanh chỉ web và loa, không Telegram
 
 ```powershell
-Set-Location 'D:\hoc_sau'
-D:\hoc_sau\.venv\Scripts\python.exe D:\hoc_sau\scripts\run_media_web.py --limb-ppe --port 8766 --config D:\hoc_sau\configs\monitoring.yaml
+.\.venv\Scripts\python.exe scripts\run_media_web.py --limb-ppe --port 8766 --config configs\monitoring.yaml
 ```
 
 Mở **http://127.0.0.1:8766/** → bật camera → bắt đầu nhận diện → bấm **Bật loa cảnh báo PPE** nếu muốn nghe cảnh báo.
@@ -25,7 +24,6 @@ Mở **http://127.0.0.1:8766/** → bật camera → bắt đầu nhận diện 
 Mở terminal PowerShell trong VS Code, chạy:
 
 ```powershell
-Set-Location 'D:\hoc_sau'
 $secret = Read-Host 'Nhập token Telegram MỚI' -AsSecureString
 $credential = New-Object System.Net.NetworkCredential('', $secret)
 $env:SAFEGATE_TELEGRAM_TOKEN = $credential.Password
@@ -90,15 +88,17 @@ Nếu web cũ đang dùng cổng 8766, nhấn **Ctrl+C trong terminal của phi�
 Chạy trong terminal đã có token/chat ID/consent:
 
 ```powershell
-D:\hoc_sau\.venv\Scripts\python.exe D:\hoc_sau\scripts\run_media_web.py --limb-ppe --telegram --port 8766 --config D:\hoc_sau\configs\monitoring.yaml
+.\.venv\Scripts\python.exe scripts\run_media_web.py --limb-ppe --telegram --port 8766 --config configs\monitoring.yaml
 ```
 
 Mở **http://127.0.0.1:8766/** → bật camera → cấp quyền camera → bắt đầu nhận diện.
 
 - Telegram chỉ nhận cảnh báo **camera trực tiếp** sau đủ quan sát, không gửi từ ảnh tĩnh/video file/export.
-- Cùng phiên/track/nhóm thiếu: nhắc lại tối đa sau mỗi **5 phút**; toàn kênh tối đa **một tin mỗi 30 giây**. Ảnh đã che trùng byte cũng được lọc.
+- Với cùng người và cùng tổ hợp PPE thiếu trong một phiên camera, web chờ ít nhất **3 phút** trước khi gửi lại. Hai cảnh báo Telegram liên tiếp cách nhau ít nhất **10 giây**. Web lọc ảnh đã che nếu nội dung ảnh trùng hoàn toàn.
 - Không retry tự động khi gửi lỗi/timeout để hạn chế gửi trùng. Chống lặp nằm trong RAM và reset khi khởi động lại server; không bảo đảm exactly-once.
 - Telegram thật chỉ được xác nhận khi bot gửi được tin đến đúng chat. Không cần gửi token hoặc ảnh riêng tư để nhờ kiểm tra.
+
+Đổi vùng, nhãn hoặc ngưỡng bằng cách bấm **Lưu cấu hình** trên Dashboard rồi tải lại trang 8766. Bật lại camera để tiếp tục giám sát.
 
 ## 8. Bật loa đọc PPE đang thiếu
 

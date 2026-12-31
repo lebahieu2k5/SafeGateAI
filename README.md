@@ -68,7 +68,7 @@ Truy cập [Dashboard](http://127.0.0.1:8501) và mở **Cấu hình giám sát 
 | `monitored` | Mũ, áo, găng tay, ủng | Chọn các nhãn được phép hiển thị |
 | `roi` | `[0, 0, 1, 1]` | Lọc kết quả trong hình chữ nhật trên toàn khung |
 
-Bấm **Lưu cấu hình**, khởi động lại web rồi kiểm tra [cấu hình đang áp dụng](http://127.0.0.1:8765/api/monitoring). Ví dụ `[0.25, 0, 0.75, 1]` giữ nửa giữa khung hình theo chiều ngang. Hệ thống xét tâm cạnh dưới hộp người và tâm hộp trang bị. Mô hình vẫn xử lý toàn bộ ảnh đầu vào. [Chi tiết ngưỡng và ROI](docs/MONITORING_CONFIG.md)
+Bấm **Lưu cấu hình** rồi tải lại trang nhận diện để cập nhật ngưỡng, nhãn và vùng giám sát. Khi dùng ROI một phần khung hình, viền xanh trên camera đánh dấu vùng giám sát. Có thể kiểm tra tại [cấu hình đang áp dụng](http://127.0.0.1:8765/api/monitoring). Ví dụ `[0.25, 0, 0.75, 1]` giữ nửa giữa khung hình theo chiều ngang. Hệ thống xét tâm cạnh dưới hộp người và tâm hộp trang bị. Mô hình vẫn xử lý toàn bộ ảnh đầu vào. [Chi tiết ngưỡng và ROI](docs/MONITORING_CONFIG.md)
 
 Dashboard đọc lịch sử của **demo qua cổng** trong SQLite. Khi chưa có dữ liệu sự kiện, bạn vẫn có thể chỉnh cấu hình. Web 8765 xử lý ảnh và video độc lập với lịch sử này.
 
@@ -106,6 +106,19 @@ Menu **Nguồn camera** cho phép chọn webcam laptop, webcam USB hoặc điệ
 Để xử lý nhiều ảnh hoặc video, dùng **Chọn thư mục** rồi **Xử lý thư mục**. Mỗi dòng cho xem kết quả trước/sau, thời gian xử lý và tải tệp. **Tải tất cả (.zip)** đóng gói PNG và WebM đã xử lý thành công. Phần thư mục có chế độ quét và ngưỡng riêng.
 
 Trong **So sánh**, dùng **+** để phóng to trực tiếp ở cột **Ảnh gốc**, kéo vùng xem rồi bấm **Quét vùng đang xem**. Kết quả vùng xuất hiện ở cột **Sau nhận diện**. Với video, tua **Video gốc** đến thời điểm cần xem. Nút quét tự tạm dừng video và kiểm tra khung hình tại thời điểm đó. **Vừa khung** trở về chế độ xem toàn tệp và các liên kết tải vẫn dùng kết quả đã xuất khi xử lý thư mục.
+
+## So sánh ảnh YOLO26n và YOLO26m
+
+Trang thử ở cổng 8767 dùng trọng số Detect COCO chính thức. Từ thư mục dự án, tải hai trọng số vào thư mục models rồi chạy trang.
+
+```powershell
+New-Item -ItemType Directory -Path models -Force | Out-Null
+curl.exe -fL --max-time 180 --max-filesize 5544453 -o models/yolo26n.pt https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26n.pt
+curl.exe -fL --max-time 180 --max-filesize 44255705 -o models/yolo26m.pt https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26m.pt
+.\.venv\Scripts\python.exe scripts/run_yolo26_compare.py
+```
+
+Mở [trang so sánh ảnh](http://127.0.0.1:8767), chọn mô hình, chọn ảnh rồi bấm **Chạy nhận diện** và **Tải ảnh PNG**. Trang kiểm SHA-256 của trọng số trước khi nạp. Hai mô hình COCO hỗ trợ phát hiện người và đồ vật phổ thông. Đánh giá mũ và áo bảo hộ cần trọng số huấn luyện riêng cho các nhãn PPE.
 
 ## Dữ liệu và quyền riêng tư
 

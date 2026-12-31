@@ -289,3 +289,11 @@ Lấy mẫu theo khung do trình duyệt báo, giữ một yêu cầu đang ch�
 ## Bản công khai trên GitHub
 
 Bản công khai tách lịch sử phát triển cục bộ khỏi mã phân phối. Thông tin tài khoản riêng được thay bằng `example-owner` trong cấu hình nguồn dữ liệu Kaggle và fixture tương ứng tại `tests/test_violation_photos.py`. Điều kiện kiểm tra nguồn dữ liệu giữ nguyên. Mục `owner` của cấu hình Kaggle để trống. Bản ghi âm, tập dữ liệu, checkpoint, báo cáo cá nhân và nhật ký sự kiện giữ trên máy phát triển.
+
+## Khoảng chờ gửi ảnh Telegram
+
+Đặt khoảng chờ gửi lại ảnh cho cùng vi phạm là 180 giây và khoảng cách giữa các cảnh báo trên cùng máy chủ web là 10 giây. Kiểm thử dùng đồng hồ giả để xác nhận giới hạn áp dụng đúng trước và tại hai mốc, với cả trường hợp đổi người và đổi tổ hợp PPE thiếu. [Quy tắc gửi ảnh](TELEGRAM_ALERTS.md)
+
+## Tải cấu hình giám sát khi tải lại trang
+
+Trang nhận diện đọc lại tệp cấu hình qua `/api/monitoring`. Máy chủ cập nhật ngưỡng và bộ lọc giữa các lượt suy luận, đồng thời dùng thiết lập mới để tổng hợp quan sát cho camera. Nếu cấu hình lỗi hoặc web đang xuất tệp, máy chủ trả cấu hình đang dùng cùng thông báo. [Cách áp dụng cấu hình](MONITORING_CONFIG.md)

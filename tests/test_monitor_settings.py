@@ -1,13 +1,20 @@
+import json
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from threading import Event
 from types import SimpleNamespace
+from uuid import uuid4
 
+import cv2
 import numpy as np
 import pytest
+from fastapi.testclient import TestClient
 
 from safegate.core.geometry import Box
 from safegate.core.ppe import Detection
 from safegate.vision.detector import PersonDetection
-from safegate.vision.media_web import FrameDetector
-from safegate.vision.settings import MonitorSettings
+from safegate.vision.media_web import FrameDetector, create_media_app
+from safegate.vision.settings import MonitorSettings, save_settings, settings_revision
 
 
 @pytest.mark.parametrize("data", [{"roi": [0, 0, 0, 1]}, {"roi": [0, 0, 2, 1]},
@@ -20,6 +27,95 @@ def test_invalid_monitor_settings_rejected(data):
 
 def test_defaults_round_trip():
     assert MonitorSettings.parse(MonitorSettings().data()) == MonitorSettings()
+
+
+def test_page_reload_applies_saved_config_to_the_same_running_detector(tmp_path):
+    path = tmp_path / "monitoring.yaml"
+    path.write_text("{}", encoding="utf-8")
+    detector = FrameDetector.__new__(FrameDetector)
+    detector.combined = SimpleNamespace(
+        limb_ppe=SimpleNamespace(confidence=.35, predictions=lambda _, people: ([], people)),
+        predictions=lambda *args, **kwargs: (
+            [Detection("hardhat", Box(10, 10, 20, 20), .99),
+             Detection("hardhat", Box(70, 10, 80, 20), .99),
+             Detection("gloves", Box(70, 40, 80, 50), .99)],
+            [PersonDetection(Box(10, 10, 30, 80), .99, ()),
+             PersonDetection(Box(60, 10, 90, 80), .99, ())],
+        ),
+    )
+    updated = MonitorSettings.parse({"roi": [.5, 0, 1, 1], "monitored": ["hardhat"],
+                                     "positive_confidence": .40, "negative_confidence": .60,
+                                     "limb_confidence": .55})
+    _, image = cv2.imencode(".jpg", np.zeros((100, 100, 3), dtype=np.uint8))
+    stream = uuid4()
+    with TestClient(create_media_app(Path("web/media"), detector, config_path=path),
+                    base_url="http://localhost") as client:
+        response = client.get("/api/monitoring")
+        assert response.json()["monitoring"]["roi"] == [0, 0, 1, 1]
+        assert response.headers["cache-control"] == "no-store"
+        save_settings(path, updated, expected_revision=settings_revision(path))
+        assert detector.settings == MonitorSettings()
+        reloaded = client.get("/api/monitoring").json()
+        assert reloaded["monitoring"] == updated.data()
+        assert reloaded["restart_required_for_changes"] is False
+        response = client.post(f"/api/detect?camera=true&stream_id={stream}&timestamp=1",
+                               content=image.tobytes(), headers={"Content-Type": "image/jpeg"})
+        assert response.is_success
+        assert [box["kind"] for box in response.json()["boxes"]] == ["helmet"]
+        people = response.json()["people"]
+        assert len(people) == 1
+        assert detector.combined.positive_confidence == .40
+        assert detector.combined.negative_confidence == .60
+        assert detector.combined.limb_ppe.confidence == .55
+
+
+def test_reload_retains_last_valid_settings_if_file_is_invalid_or_missing(tmp_path):
+    path = tmp_path / "monitoring.yaml"
+    changed = MonitorSettings.parse({"roi": [.25, 0, 1, 1]})
+    path.write_text(json.dumps(changed.data()), encoding="utf-8")
+    with TestClient(create_media_app(Path("web/media"), config_path=path), base_url="http://localhost") as client:
+        assert client.get("/api/monitoring").json()["monitoring"] == changed.data()
+        path.write_text("roi: [", encoding="utf-8")
+        invalid = client.get("/api/monitoring").json()
+        assert invalid["monitoring"] == changed.data()
+        assert invalid["reload_warning"]
+        path.unlink()
+        unavailable = client.get("/api/monitoring").json()
+        assert unavailable["monitoring"] == changed.data()
+        assert unavailable["reload_warning"]
+        path.write_text("{}", encoding="utf-8")
+        recovered = client.get("/api/monitoring").json()
+        assert recovered["monitoring"] == MonitorSettings().data()
+        assert not recovered.get("reload_warning")
+
+
+def test_reload_keeps_settings_fixed_during_an_export(tmp_path, monkeypatch):
+    path = tmp_path / "monitoring.yaml"
+    path.write_text("{}", encoding="utf-8")
+    detector = FrameDetector.__new__(FrameDetector)
+    detector.combined = None
+    export_started, export_finish = Event(), Event()
+
+    def export_media(source, output, *args, **kwargs):
+        export_started.set()
+        if not export_finish.wait(10):
+            raise ValueError("Timed out waiting to finish export")
+        output.write_bytes(b"test output")
+
+    monkeypatch.setattr("safegate.vision.media_web.export_media", export_media)
+    app = create_media_app(Path("web/media"), detector, config_path=path)
+    with TestClient(app, base_url="http://localhost") as client, ThreadPoolExecutor(max_workers=1) as worker:
+        pending = worker.submit(client.post, "/api/export?extension=jpg", content=b"test input")
+        try:
+            assert export_started.wait(5)
+            path.write_text('{"roi": [0.5, 0, 1, 1]}', encoding="utf-8")
+            during_export = client.get("/api/monitoring").json()
+            assert during_export["monitoring"]["roi"] == [0, 0, 1, 1]
+            assert during_export["reload_warning"]
+        finally:
+            export_finish.set()
+        assert pending.result(5).is_success
+        assert client.get("/api/monitoring").json()["monitoring"]["roi"] == [.5, 0, 1, 1]
 
 
 def test_roi_and_labels_filter_output_without_cropping_model_input():

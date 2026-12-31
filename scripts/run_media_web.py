@@ -86,8 +86,9 @@ def main() -> int:
 
 
 def serve(args: argparse.Namespace, listener: socket.socket) -> int:
+    config_path = getattr(args, "config", ROOT / "configs/monitoring.yaml").resolve()
     try:
-        settings = load_settings(getattr(args, "config", ROOT / "configs/monitoring.yaml"))
+        settings = load_settings(config_path)
     except (OSError, ValueError) as exc:
         LOG.error("Không đọc được cấu hình giám sát: %s", exc)
         return 2
@@ -121,10 +122,6 @@ def serve(args: argparse.Namespace, listener: socket.socket) -> int:
                         if pose and args.parallel_models else None)
             try:
                 detector = FrameDetector(weights, preview_only=preview_only, pose=pose, ppe_executor=executor)
-                detector.settings = settings
-                if detector.combined is not None:
-                    detector.combined.positive_confidence = detector.settings.positive_confidence
-                    detector.combined.negative_confidence = detector.settings.negative_confidence
                 if getattr(args, "limb_ppe", False):
                     from safegate.vision.limb_ppe import LimbPPE
 
@@ -133,7 +130,7 @@ def serve(args: argparse.Namespace, listener: socket.socket) -> int:
                     limb_weights = checked_model(ROOT, "limb_ppe_model.json",
                                                  "dist/gloves_boots_20261216/cpu_acceptance_20261217/candidate.onnx")
                     detector.combined.limb_ppe = LimbPPE(limb_weights)
-                    detector.combined.limb_ppe.confidence = detector.settings.limb_confidence
+                detector.update_settings(settings)
             except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
                 LOG.error("Không nạp được model (%s).", type(exc).__name__)
                 return 2
@@ -146,7 +143,8 @@ def serve(args: argparse.Namespace, listener: socket.socket) -> int:
             except ValueError as exc:
                 LOG.error("%s", exc)
                 return 2
-        app = create_media_app(ROOT / "web" / "media", detector, preview_only=preview_only, telegram=telegram)
+        app = create_media_app(ROOT / "web" / "media", detector, preview_only=preview_only, telegram=telegram,
+                               config_path=config_path)
         server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=args.port, access_log=False))
         server.run(sockets=[listener])
         return 0 if server.started else 2

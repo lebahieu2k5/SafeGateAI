@@ -26,7 +26,7 @@ $credential = New-Object System.Net.NetworkCredential('', $secret)
 $env:SAFEGATE_TELEGRAM_TOKEN = $credential.Password
 $env:SAFEGATE_TELEGRAM_CHAT_ID = Read-Host 'Numeric chat ID'
 $env:SAFEGATE_TELEGRAM_PHOTO_CONSENT = 'YES'
-D:\hoc_sau\.venv\Scripts\python.exe D:\hoc_sau\scripts\run_media_web.py --limb-ppe --telegram --port 8766 --config D:\hoc_sau\configs\monitoring.yaml
+.\.venv\Scripts\python.exe scripts\run_media_web.py --limb-ppe --telegram --port 8766 --config configs\monitoring.yaml
 ```
 
 Consent YES cho phép gửi ảnh camera đã cắt/che đầu tới dịch vụ Telegram bên ngoài. Chỉ bật tại nơi có thông báo/được phép và chat đã phê duyệt; che đầu không bảo đảm ẩn danh hoàn toàn (quần áo/bối cảnh còn có thể nhận ra). Sau phiên, gỡ environment variables hoặc đóng terminal. Không bật Telegram nếu không muốn ảnh rời máy. Không kiểm tra/in giá trị credential vào log. Khi không có cờ --telegram không đọc credential/gửi mạng.
@@ -34,7 +34,7 @@ Consent YES cho phép gửi ảnh camera đã cắt/che đầu tới dịch vụ
 ## Luồng và chống lặp
 
 - `media_web.detect`: chỉ `camera=true`, sau `WarningTracker` >=5 quan sát hợp lệ. Ảnh tĩnh, video file, export không gửi; không thay logic inference/model.
-- Khóa incident = stream UUID + track ID + tập PPE missing đã sắp xếp. Cooldown **300 giây** mỗi khóa; toàn kênh **30 giây** để hạn chế spam khi tracker đổi ID/đổi tab. Unknown tạm thời không reset khóa. Đây là giới hạn tần suất, không bảo đảm mỗi người chỉ một tin mãi mãi; có thể nhắc lại sau 5 phút.
+- Web chờ ít nhất **180 giây** để gửi lại cảnh báo cho cùng phiên camera, cùng ID theo dõi và cùng tổ hợp PPE thiếu. Hai cảnh báo liên tiếp trên cùng máy chủ web cách nhau ít nhất **10 giây**, kể cả khi đổi ID hoặc đổi tab. Trạng thái chưa rõ tạm thời không đặt lại thời gian chờ.
 - Queue **4**, worker một thread, HTTP timeout **8 giây**. Submit chỉ đẩy JPEG bytes và bbox vào RAM; crop/che đầu/JPEG encode/send chạy trong worker, không gọi Telegram từ inference. Queue đầy bỏ lượt, không dừng camera. Khi đóng server có thể bỏ tin chờ để ưu tiên shutdown.
 - Ảnh chỉ crop người, thu nhỏ tối đa 640, tô đen nửa trên trước gửi. Không lưu ảnh gốc/ảnh tạm ra đĩa. Caption có track ID và tên PPE thiếu, không có bí mật.
 - Hash SHA-256 **ảnh sau redaction** để bỏ ảnh giống byte, giữ tối đa 512 hash trong RAM. Incident cache tối đa 512, TTL30 phút. Cache reset khi restart, nên không dedup xuyên restart; không dùng face recognition hoặc nhận dạng người thực.

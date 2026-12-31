@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ảnh so sánh YOLO26</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #17263a; background: #f1f5f9; }
+  main { max-width: 940px; margin: 48px auto; padding: 0 20px; }
+  h1 { margin: 0 0 6px; font-size: clamp(25px, 5vw, 38px); line-height: 1.15; }
+  p { margin: 0 0 20px; }
+  .panel { padding: 20px; border: 1px solid #d9e2eb; border-radius: 14px; background: white; }
+  form, .result-title { display: flex; align-items: end; flex-wrap: wrap; gap: 14px; }
+  label { display: grid; gap: 5px; font-weight: 600; }
+  input, select, button, a { font: inherit; }
+  input, select { max-width: 100%; min-height: 42px; border: 1px solid #b6c5d5; border-radius: 8px; padding: 6px 10px; background: white; }
+  button, a { display: inline-block; border: 0; border-radius: 8px; padding: 9px 15px; background: #175caa; color: white; text-decoration: none; font-weight: 650; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  #status { margin: 12px 0 0; color: #374b62; }
+  .result-title { margin: 20px 0 10px; justify-content: space-between; align-items: center; }
+  h2 { margin: 0; font-size: 20px; }
+  img { display: block; width: 100%; max-height: 70vh; object-fit: contain; background: #e7eef5; border-radius: 8px; }
+</style>
+<main>
+  <h1>Ảnh so sánh YOLO26</h1>
+  <p>Trọng số COCO chính thức của Ultralytics. Bộ nhãn COCO có người và đồ vật phổ thông. Mũ và áo bảo hộ cần trọng số PPE riêng.</p>
+  <section class="panel" aria-label="Nhận diện ảnh">
+    <form>
+      <label>Mô hình
+        <select id="model">
+          <option value="yolo26m">YOLO26m · COCO</option>
+          <option value="yolo26n">YOLO26n · COCO</option>
+        </select>
+      </label>
+      <label>Ảnh đầu vào
+        <input id="photo" type="file" accept="image/jpeg,image/png,image/webp,image/bmp" required>
+      </label>
+      <button type="submit">Chạy nhận diện</button>
+    </form>
+    <p id="status" role="status">Chọn ảnh rồi bấm Chạy nhận diện.</p>
+    <section id="result" hidden>
+      <div class="result-title">
+        <h2 id="result-label">Ảnh kết quả</h2>
+        <a id="download">Tải ảnh PNG</a>
+      </div>
+      <img id="preview" alt="Ảnh kết quả nhận diện, có khung bao và nhãn đối tượng">
+    </section>
+  </section>
+</main>
+<script>
+  const form = document.querySelector("form");
+  const model = document.querySelector("#model");
+  const photo = document.querySelector("#photo");
+  const status = document.querySelector("#status");
+  const result = document.querySelector("#result");
+  const resultLabel = document.querySelector("#result-label");
+  const download = document.querySelector("#download");
+  const preview = document.querySelector("#preview");
+  const button = document.querySelector("button");
+  let currentUrl;
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const file = photo.files[0];
+    if (!file) return;
+    const selected = model.value;
+    button.disabled = true;
+    status.textContent = "Đang nhận diện. Lần đầu cần thời gian nạp mô hình.";
+    result.hidden = true;
+    try {
+      const response = await fetch("/detect/" + selected, {
+        method: "POST", headers: {"Content-Type": file.type || "application/octet-stream"}, body: file
+      });
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.detail || "Không xử lý được ảnh.");
+      }
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      currentUrl = URL.createObjectURL(await response.blob());
+      preview.src = currentUrl;
+      download.href = currentUrl;
+      download.download = selected + "-coco-" + file.name.replace(/\.[^.]+$/, "") + ".png";
+      resultLabel.textContent = "Ảnh kết quả · " + selected.toUpperCase();
+      result.hidden = false;
+      status.textContent = "Đã xử lý. Bạn có thể tải ảnh hoặc đổi mô hình và chạy lại.";
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
+</html>

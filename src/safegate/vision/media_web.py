@@ -16,7 +16,7 @@ from time import monotonic, monotonic_ns
 from typing import Any, Literal, Protocol
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -40,7 +40,7 @@ from safegate.vision.media_export import (
     xyxy,
 )
 from safegate.vision.ppe_warnings import PersonWarning, WarningTracker, inspect_people
-from safegate.vision.settings import MonitorSettings
+from safegate.vision.settings import MonitorSettings, load_settings
 
 MAX_JPEG_BYTES = 2 * 1024 * 1024
 MAX_SIDE = 1280
@@ -65,6 +65,14 @@ class FrameDetector:
         self.detector = UltralyticsDetector(weights, image_size=416, device="cpu") if pose is None else None
         self.combined = CombinedPPE(Path(weights), pose, ppe_executor=ppe_executor) if pose is not None else None
         self.preview_only = preview_only
+
+    def update_settings(self, settings: MonitorSettings) -> None:
+        if self.combined is not None:
+            self.combined.positive_confidence = settings.positive_confidence
+            self.combined.negative_confidence = settings.negative_confidence
+            if self.combined.limb_ppe is not None:
+                self.combined.limb_ppe.confidence = settings.limb_confidence
+        self.settings = settings
 
     def inspect(self, payload: bytes, confidence: float, *, still: bool = True,
                 detailed: bool = False, camera: bool = False) -> Inspection:
@@ -152,12 +160,14 @@ class ExportResponse(FileResponse):
 
 
 def create_media_app(static: Path, detector: Inspector | None = None, *,
-                     preview_only: bool = False, telegram: Any = None) -> FastAPI:
+                     preview_only: bool = False, telegram: Any = None,
+                     config_path: Path | None = None) -> FastAPI:
     app = FastAPI(title="SafeGate AI · Kiểm tra PPE",
                   docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "[::1]"])
     lock = Lock()
     export_lock = Lock()
+    active_settings = detector.settings if isinstance(detector, FrameDetector) else MonitorSettings()
     sessions: OrderedDict[UUID, tuple[float, WarningTracker, int | None]] = OrderedDict()
     app.mount("/assets", StaticFiles(directory=static), name="assets")
 
@@ -181,9 +191,34 @@ def create_media_app(static: Path, detector: Inspector | None = None, *,
         return details
 
     @app.get("/api/monitoring")
-    def monitoring() -> dict[str, Any]:
-        settings = detector.settings if isinstance(detector, FrameDetector) else MonitorSettings()
-        return {"monitoring": settings.data(), "restart_required_for_changes": True}
+    async def monitoring(response: Response) -> dict[str, Any]:
+        nonlocal active_settings
+        response.headers["Cache-Control"] = "no-store"
+        warning = None
+        if config_path is not None:
+            deadline = monotonic() + 3.
+            while not lock.acquire(blocking=False):
+                if monotonic() >= deadline:
+                    warning = "Web đang nhận diện. Tải lại trang để thử áp dụng cấu hình mới."
+                    break
+                await sleep(.02)
+            if warning is None:
+                try:
+                    saved = await run_in_threadpool(load_settings, config_path)
+                    if saved != active_settings:
+                        if export_lock.locked():
+                            warning = "Web đang xử lý tệp. Tải lại trang sau khi xử lý xong để áp dụng cấu hình mới."
+                        else:
+                            if isinstance(detector, FrameDetector):
+                                detector.update_settings(saved)
+                            active_settings = saved
+                            sessions.clear()
+                except (OSError, ValueError):
+                    warning = "Không đọc được cấu hình mới. Web đang dùng cấu hình hợp lệ trước đó."
+                finally:
+                    lock.release()
+        return {"monitoring": active_settings.data(), "restart_required_for_changes": config_path is None,
+                **({"reload_warning": warning} if warning else {})}
 
     @app.post("/api/detect")
     async def detect(request: Request, confidence: float = Query(.35, ge=.05, le=.95),

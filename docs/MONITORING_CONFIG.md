@@ -1,8 +1,12 @@
 # Cấu hình giám sát và backend — 2026-12-17
 
+## Áp dụng cấu hình bằng cách tải lại trang
+
+Bấm **Lưu cấu hình** trong Dashboard rồi tải lại trang nhận diện để cập nhật ngưỡng, nhãn và viền ROI. Máy chủ đọc lại tệp `--config` khi trang gọi `/api/monitoring`. Cấu hình áp dụng chung cho tiến trình web, nên tải lại các tab nhận diện đang mở để đồng bộ viền. Web giữ cấu hình hợp lệ trước đó và báo ngay trên trang nếu đọc tệp lỗi. Khi đang xuất một tệp, web giữ nguyên cấu hình cho tới khi xuất xong. Tải lại trang sau khi xuất để áp dụng thay đổi.
+
 ## Review bổ sung 2026-12-18
 
-Giữ nguyên model, ngưỡng mặc định, ROI bottom-center/output filter và restart-only. Review tìm và sửa:
+Ở phiên bản ngày 18/12, web đọc cấu hình khi khởi động. Cơ chế này đã được cập nhật như mô tả ở trên. Các điểm rà soát gồm:
 
 1. Dashboard trước mở EventStore có thể tạo DB khi gõ sai path, và lỗi DB ngắt cả trang. Nay `storage/history.py:read_history` mở SQLite `mode=ro`, timeout2s, LIMIT<=1000, đóng bằng context closing, không tạo schema/DB. Lỗi lịch sử được báo riêng, cấu hình vẫn hoạt động. WAL của DB đang hoạt động vẫn theo cơ chế SQLite, không dùng immutable snapshot gây bỏ qua WAL.
 2. `settings.load_settings` chuyển YAML syntax error thành ValueError dễ hiểu; CLI kiểm cấu hình trước nạp model, kể cả no-model. Cấu hình lỗi không bị âm thầm coi đã áp dụng defaults.
@@ -10,18 +14,18 @@ Giữ nguyên model, ngưỡng mặc định, ROI bottom-center/output filter v�
 4. UI thêm nhãn tiếng Việt, giải thích ngưỡng evidence khác slider hộp chưa gắn người, warning khi bỏ hết nhãn, sơ đồ ROI 640x360 và tải JSON cấu hình. ROI preview không phải frame camera/vẽ chuột; không đổi tọa độ model. Form chỉ gửi thay đổi khi bấm lưu; preview theo trạng thái đã submit.
 5. Lịch sử thêm lọc `ok`, giới hạn 200/500/1000, nút làm mới. Không cache nối DB và không giữ connection qua rerun. Chỉ thống kê tập bản ghi đang hiển thị, không phải tổng toàn hệ thống hoặc lịch sử webcam media.
 
-Bốn regression fail trước fix, sau thêm dashboard error-isolation test: full **254 Python pass** (warning Starlette cũ); mypy **57 files pass**, Bandit settings/history/dashboard không issue. Không benchmark tốc độ, không nghiệm thu webcam/browser live; không gọi đây là accuracy/performance improvement. Chưa có live config switching, polygon ROI hoặc đồng bộ ROI crop sang ảnh gốc; các giới hạn ở dưới vẫn áp dụng.
+Bốn regression fail trước fix, sau thêm dashboard error-isolation test: full **254 Python pass** (warning Starlette cũ); mypy **57 files pass**, Bandit settings/history/dashboard không issue. Số liệu này thuộc lượt rà soát ngày 18/12. ROI vẫn là hình chữ nhật và khi quét vùng phóng to sẽ tính theo khung yêu cầu.
 
 ## Mặc định và cách chạy
 
-Giữ nguyên model, input size, confidence mặc định và voter. Web đọc `configs/monitoring.yaml` khi khởi động; không hot-reload giữa phiên. Không sửa data/inbox hoặc trọng số. Chạy từ root:
+Web dùng `configs/monitoring.yaml` mặc định. Chạy từ thư mục gốc:
 
 ```powershell
-D:\hoc_sau\.venv\Scripts\python.exe D:\hoc_sau\scripts\run_media_web.py --limb-ppe --port 8766 --config D:\hoc_sau\configs\monitoring.yaml
-D:\hoc_sau\.venv\Scripts\streamlit.exe run D:\hoc_sau\dashboard.py --server.address 127.0.0.1 --browser.gatherUsageStats false
+.\.venv\Scripts\python.exe scripts/run_media_web.py --limb-ppe --port 8766 --config configs/monitoring.yaml
+.\.venv\Scripts\streamlit.exe run dashboard.py --server.address 127.0.0.1 --browser.gatherUsageStats false
 ```
 
-Dashboard mở local (mặc định 8501), gồm lịch sử SQLite, biểu đồ severity, tải JSON và form cấu hình. Lịch sử là event demo cổng, **không phải lịch sử webcam media**. Chỉ kết nối DB được phép đọc; giữ loopback vì chưa auth. Form lưu nguyên tử vào configs/monitoring.yaml (JSON là YAML hợp lệ); restart web để có hiệu lực. Không chạy dashboard trên mạng công cộng.
+Dashboard mở local (mặc định 8501), gồm lịch sử SQLite, biểu đồ severity, tải JSON và form cấu hình. Lịch sử lấy từ demo qua cổng. Dashboard chỉ đọc SQLite và chạy trên loopback. Biểu mẫu lưu vào `configs/monitoring.yaml`, trang nhận diện nạp cấu hình khi tải lại.
 
 ## Tham số thực thi
 
@@ -30,7 +34,8 @@ Dashboard mở local (mặc định 8501), gồm lịch sử SQLite, biểu đ�
 - Ba ngưỡng nhận [0.25,0.95], reject NaN/bool/ngoài phạm vi. Ngưỡng thấp tăng nguy cơ false positive; không có accuracy acceptance mới cho giá trị tùy chỉnh.
 - `monitored`: subset không trùng của hardhat, safety-vest, gloves, boots; danh sách rỗng tắt output giám sát. Bộ lọc API/ảnh/video xuất, không chỉ checkbox. Không tự bật model limb khi thiếu cờ --limb-ppe.
 - `roi=[x1,y1,x2,y2]`: hình chữ nhật chuẩn hóa 0–1. Người được giám sát theo bottom-center; hộp PPE theo tâm hộp. Inference toàn ảnh và association giữ nguyên, ROI chỉ lọc output, không crop/tăng tốc. Khi zoom/scan crop, ROI áp trên khung yêu cầu đó (không phải hệ tọa độ ảnh gốc toàn cảnh); dùng full-frame nếu cần ROI vật lý cố định.
-- `/api/monitoring` trả snapshot cấu hình đang chạy, chỉ đọc, không lộ path model/secret. `/api/status` giữ contract cũ. UI hiển thị snapshot, form chỉnh tại dashboard. Export/video dùng cùng FrameDetector nên dùng cùng cấu hình output.
+- `/api/monitoring` đọc lại tệp cấu hình và trả cấu hình đang áp dụng. `/api/status` giữ định dạng hiện tại. Khi cấu hình thay đổi, web bắt đầu lại việc tổng hợp quan sát để cảnh báo theo thiết lập mới.
+- Khi ROI nhỏ hơn toàn khung, bản xem trước camera vẽ viền xanh cho vùng đang giám sát và làm tối phần bên ngoài. Khung cảnh báo vẫn ôm vùng nhận diện của người nếu tâm cạnh dưới của hộp người nằm trong ROI. Phần đánh dấu dùng riêng cho bản xem trước.
 - Bỏ suffix “(suy luận)”/“(suy luan)” trên web và export theo yêu cầu. Không đổi bản chất heuristic thiếu detection hoặc bỏ unknown/voting. Docs giữ giới hạn kỹ thuật, không biến missing thành kết luận chắc chắn thiếu PPE.
 
 ## ONNX và TensorRT
@@ -44,6 +49,6 @@ Dashboard mở local (mặc định 8501), gồm lịch sử SQLite, biểu đ�
 
 Test cấu hình: schema/bounds, ROI không crop input, nhãn output, weak limb evidence, dashboard AppTest dùng EventStore giả để không ghi DB thật. Hồi quy phát hiện thay đổi contract status; sửa bằng endpoint monitoring riêng, giữ test cũ.
 
-Không nghiệm thu webcam/browser thật, speed/RAM hoặc accuracy gold trong lượt này. Form cần restart; thay ROI/labels không đảm bảo giảm CPU vì vẫn inference toàn ảnh. Giữ default nếu nhận diện hiện tại đang ổn.
+Thay ROI hoặc nhãn chỉ thay đổi cách lọc kết quả. Mô hình vẫn nhận toàn bộ khung hình đầu vào.
 
 Kết quả kiểm cuối: full pytest **239 pass**, một warning Starlette cũ; Node **14 pass**; Ruff pass; mypy src/scripts **55 files pass**; Bandit settings/export/dashboard không báo issue. Dashboard AppTest nằm trong suite. Engine export exit lỗi có chủ đích trước ghi output vì môi trường không hỗ trợ.

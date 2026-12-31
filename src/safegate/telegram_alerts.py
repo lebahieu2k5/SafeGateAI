@@ -19,10 +19,11 @@ if TYPE_CHECKING:
 
 LOG = logging.getLogger(__name__)
 NAMES = {"hardhat": "mũ", "safety-vest": "áo", "gloves": "găng tay", "boots": "ủng"}
+GLOBAL_ALERT_INTERVAL_SECONDS = 10
 
 
 class CameraTelegram:
-    def __init__(self, token: str, chat: str, *, cooldown: float = 300.) -> None:
+    def __init__(self, token: str, chat: str, *, cooldown: float = 180.) -> None:
         if not re.fullmatch(r"[0-9]+:[A-Za-z0-9_-]+", token) or not re.fullmatch(r"-?[0-9]+", chat):
             raise ValueError("Telegram token/chat ID format invalid")
         self.token, self.chat, self.cooldown = token, chat, cooldown
@@ -60,7 +61,7 @@ class CameraTelegram:
             key = f"{stream}:{person.track_id}:{','.join(missing)}"
             prior = self.seen.get(key)
             # Unknown frames do not reset the incident. A new track is globally rate-limited too.
-            if (prior is not None and now - prior < self.cooldown) or now - self.last < 30:
+            if (prior is not None and now - prior < self.cooldown) or now - self.last < GLOBAL_ALERT_INTERVAL_SECONDS:
                 continue
             caption = f"SafeGate · ID {person.track_id} · Thiếu " + ", ".join(NAMES[k] for k in missing)
             box = person.person.box

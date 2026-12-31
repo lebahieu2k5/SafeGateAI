@@ -17,7 +17,7 @@ const fullView = { x: 0, y: 0, size: 1 };
 const state = {
   ready: false, media: null, url: null, version: 0, generation: 0,
   active: false, result: null, request: null, timer: null, animation: null, stream: null,
-  camera: null, cameraPending: false,
+  camera: null, cameraPending: false, roi: null,
   videoFile: null, videoExport: null,
   preScan: null, timeline: null,
   sampleAfter: 0, sampledAt: null, presentedAt: null, frameId: 0,
@@ -328,12 +328,32 @@ function playPpeAlert(result) {
   oscillator.stop(ppeAudio.context.currentTime + .25);
 }
 
+function paintCameraRoi() {
+  if (!state.camera || !state.roi) return;
+  const [x1, y1, x2, y2] = state.roi;
+  if (x1 === 0 && y1 === 0 && x2 === 1 && y2 === 1) return;
+  const { width, height } = picture;
+  const left = x1 * width, top = y1 * height;
+  const right = x2 * width, bottom = y2 * height;
+  ctx.save();
+  ctx.fillStyle = "rgba(8, 18, 28, 0.36)";
+  ctx.fillRect(0, 0, width, top);
+  ctx.fillRect(0, bottom, width, height - bottom);
+  ctx.fillRect(0, top, left, bottom - top);
+  ctx.fillRect(right, top, width - right, bottom - top);
+  ctx.strokeStyle = "#79e7bf";
+  ctx.lineWidth = Math.max(2, width / 240);
+  ctx.strokeRect(left, top, right - left, bottom - top);
+  ctx.restore();
+}
+
 function paint(mediaTime) {
   if (!state.media || (state.media === video && (video.seeking || video.readyState < 2))) return;
   const [width, height] = dimensions(state.media);
   const { x, y, size } = state.view;
   ctx.drawImage(state.media, x * width, y * height, size * width, size * height,
     0, 0, picture.width, picture.height);
+  paintCameraRoi();
   const result = visibleResult(typeof mediaTime === "number" ? mediaTime : video.currentTime);
   for (const kind of Object.keys(labels)) {
     const selected = el(kind).checked;
@@ -1059,12 +1079,15 @@ async function getStatus() {
     if (!response.ok) throw new Error("status");
     const status = await response.json();
     state.ready = status.ready;
-    const monitoringResponse = await fetch("/api/monitoring");
+    const monitoringResponse = await fetch("/api/monitoring", { cache: "no-store" });
     if (monitoringResponse.ok) {
-      const cfg = (await monitoringResponse.json()).monitoring;
+      const { monitoring: cfg, reload_warning: reloadWarning } = await monitoringResponse.json();
+      state.roi = cfg.roi;
       el("monitoring-note").textContent = "ROI: " + cfg.roi.join(", ") +
         " · Ngưỡng có/thiếu: " + Math.round(cfg.positive_confidence * 100) + "/" + Math.round(cfg.negative_confidence * 100) +
-        "% · Găng/ủng: " + Math.round(cfg.limb_confidence * 100) + "% · " + cfg.monitored.join(", ");
+        "% · Găng/ủng: " + Math.round(cfg.limb_confidence * 100) + "% · " + cfg.monitored.join(", ") +
+        (cfg.roi.some((value, i) => value !== (i < 2 ? 0 : 1)) ? " · Khung xanh trên camera là vùng giám sát." : "") +
+        (reloadWarning ? " " + reloadWarning : "");
     }
     el("model").dataset.ready = state.ready;
     el("model").textContent = state.ready ? "● Model sẵn sàng" : "○ Chưa có model";

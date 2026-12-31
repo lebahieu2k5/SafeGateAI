@@ -1,4 +1,4 @@
-"""Validated, startup-only media monitoring settings; defaults preserve behavior."""
+"""Validated media monitoring settings and atomic Dashboard saves."""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass

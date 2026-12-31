@@ -45,7 +45,7 @@ if events:
                        file_name="safegate_events.json", mime="application/json")
 
 st.header("Cấu hình giám sát web")
-st.caption("Lịch sử phía trên chỉ là event demo cổng, không phải thống kê webcam web. Lưu cấu hình rồi khởi động lại web.")
+st.caption("Lịch sử phía trên là sự kiện demo qua cổng. Sau khi lưu cấu hình, tải lại trang nhận diện để áp dụng.")
 config_path = ROOT / "configs/monitoring.yaml"
 try:
     revision = settings_revision(config_path)
@@ -81,10 +81,10 @@ with st.form("monitor_settings"):
             save_settings(config_path, settings, expected_revision=st.session_state.monitor_revision)
             st.session_state.monitor_revision = settings_revision(config_path)
             current = settings
-            st.success("Đã lưu. Khởi động lại web; các phiên đang chạy chưa đổi cấu hình.")
+            st.success("Đã lưu. Tải lại trang nhận diện để áp dụng ngưỡng, nhãn và vùng giám sát.")
         except (ValueError, OSError, Timeout) as exc:
             st.error(str(exc))
-st.caption("Sơ đồ ROI (không phải ảnh camera). Số liệu trong form chỉ cập nhật sơ đồ khi bấm lưu/gửi form; web cần restart.")
+st.caption("Sơ đồ minh họa ROI cập nhật khi lưu. Tải lại trang nhận diện để thấy viền mới trên camera.")
 if 0 <= roi[0] < roi[2] <= 1 and 0 <= roi[1] < roi[3] <= 1:
     from PIL import Image, ImageDraw
 
